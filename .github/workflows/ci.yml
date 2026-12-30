@@ -61,14 +61,19 @@ jobs:
     needs: [test, image]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: No deploy token configured
+        if: env.VERCEL_TOKEN == ''
+        run: echo "VERCEL_TOKEN is not set on this repository, so the deploy step is skipped rather than failing the build. Deploy with the Vercel CLI, or add the secret and re-run."
       - name: Recompute results before shipping
+        if: env.VERCEL_TOKEN != ''
         run: npm run eval
       - name: Deploy to Vercel
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        if: env.VERCEL_TOKEN != ''
         run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
