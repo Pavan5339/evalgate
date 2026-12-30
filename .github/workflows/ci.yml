@@ -52,7 +52,8 @@ jobs:
       - name: Push the image
         if: github.ref == 'refs/heads/main'
         run: |
-          IMAGE=ghcr.io/${{ github.repository }}:latest
+          # ghcr.io requires a lowercase image path; the GitHub owner here is Pavan5339.
+          IMAGE="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]'):latest"
           docker tag evalgate:${{ github.sha }} "$IMAGE"
           docker push "$IMAGE"
 
