@@ -32,7 +32,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
     steps:
       - uses: actions/checkout@v4
       - name: Build the image
@@ -46,16 +45,9 @@ jobs:
           done
           curl -sf http://localhost:8080/results.json | head -c 200
           docker logs evalgate | tail -5
-      - name: Log in to GitHub Container Registry
-        if: github.ref == 'refs/heads/main'
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-      - name: Push the image
-        if: github.ref == 'refs/heads/main'
-        run: |
-          # ghcr.io requires a lowercase image path; the GitHub owner here is Pavan5339.
-          IMAGE="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]'):latest"
-          docker tag evalgate:${{ github.sha }} "$IMAGE"
-          docker push "$IMAGE"
+      # The image is built and smoke-tested above. It is deliberately not published to a registry:
+      # the deployment target is the static output on Vercel, nothing pulls this image, and a
+      # registry push that no one consumes only adds a red check to the repo.
 
   deploy:
     name: deploy
