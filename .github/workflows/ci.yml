@@ -1,0 +1,74 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run the statistics and evaluation tests
+        run: npm test
+      - name: Recompute the evaluation from the recorded runs
+        run: npm run eval
+      - name: Check the demo page was produced
+        run: test -s public/results.json && test -s public/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: public/results.json
+
+  image:
+    name: container image
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t evalgate:${{ github.sha }} .
+      - name: Smoke test the container
+        run: |
+          docker run -d --name evalgate -p 8080:8080 evalgate:${{ github.sha }}
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8080/results.json > /dev/null; then echo "container serving"; break; fi
+            sleep 1
+          done
+          curl -sf http://localhost:8080/results.json | head -c 200
+          docker logs evalgate | tail -5
+      - name: Log in to GitHub Container Registry
+        if: github.ref == 'refs/heads/main'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      - name: Push the image
+        if: github.ref == 'refs/heads/main'
+        run: |
+          IMAGE=ghcr.io/${{ github.repository }}:latest
+          docker tag evalgate:${{ github.sha }} "$IMAGE"
+          docker push "$IMAGE"
+
+  deploy:
+    name: deploy
+    needs: [test, image]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Recompute results before shipping
+        run: npm run eval
+      - name: Deploy to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"

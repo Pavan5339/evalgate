@@ -1,0 +1,105 @@
+{
+  "generatedAt": "2026-12-30T03:41:45.850Z",
+  "items": 16,
+  "runsPerVariant": 2,
+  "variants": {
+    "concise": {
+      "accuracy": 0.65625,
+      "runAccuracies": [
+        0.6875,
+        0.625
+      ]
+    },
+    "reasoned": {
+      "accuracy": 0.625,
+      "runAccuracies": [
+        0.625,
+        0.625
+      ]
+    }
+  },
+  "comparison": {
+    "a": "concise",
+    "b": "reasoned",
+    "accuracyA": 0.65625,
+    "accuracyB": 0.625,
+    "delta": -0.0625,
+    "ciLow": -0.1875,
+    "ciHigh": 0,
+    "iterations": 2000,
+    "mcnemar": {
+      "b": 0,
+      "c": 1,
+      "pValue": 1
+    },
+    "slices": [
+      {
+        "slice": "other",
+        "n": 2,
+        "a": 1,
+        "b": 1,
+        "delta": 0
+      },
+      {
+        "slice": "what",
+        "n": 12,
+        "a": 0.5,
+        "b": 0.4166666666666667,
+        "delta": -0.08333333333333331
+      },
+      {
+        "slice": "where",
+        "n": 1,
+        "a": 1,
+        "b": 1,
+        "delta": 0
+      },
+      {
+        "slice": "who",
+        "n": 1,
+        "a": 1,
+        "b": 1,
+        "delta": 0
+      }
+    ],
+    "flakes": {
+      "concise": {
+        "flaky": [
+          {
+            "id": "q6",
+            "right": 1,
+            "total": 2
+          }
+        ],
+        "count": 1,
+        "total": 16,
+        "rate": 0.0625
+      },
+      "reasoned": {
+        "flaky": [
+          {
+            "id": "q5",
+            "right": 1,
+            "total": 2
+          },
+          {
+            "id": "q16",
+            "right": 1,
+            "total": 2
+          }
+        ],
+        "count": 2,
+        "total": 16,
+        "rate": 0.125
+      }
+    }
+  },
+  "discordantItems": [
+    {
+      "id": "q5",
+      "slice": "what",
+      "aCorrect": true,
+      "bCorrect": false
+    }
+  ]
+}

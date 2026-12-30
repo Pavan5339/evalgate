@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EvalGate: is your change actually better?</title>
+    <style>
+      :root {
+        --bg: #0b0f14; --panel: #121821; --line: #1f2937; --text: #e5e7eb; --muted: #9ca3af;
+        --good: #22c55e; --bad: #ef4444; --accent: #818cf8;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+      main { max-width: 980px; margin: 0 auto; padding: 40px 20px 80px; }
+      h1 { font-size: 30px; margin: 0 0 8px; letter-spacing: -0.02em; }
+      h2 { font-size: 18px; margin: 36px 0 12px; }
+      p.lead { color: var(--muted); margin: 0 0 24px; max-width: 70ch; }
+      .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+      .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+      .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+      .v { font-size: 26px; font-weight: 650; margin-top: 6px; font-variant-numeric: tabular-nums; }
+      .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+      .verdict { border-left: 4px solid var(--accent); padding: 14px 18px; background: var(--panel); border-radius: 10px; margin: 18px 0; }
+      .verdict strong { color: var(--accent); }
+      table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
+      th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+      td.num { text-align: right; }
+      .pos { color: var(--good); } .neg { color: var(--bad); }
+      .bar { height: 8px; border-radius: 6px; background: #1f2937; overflow: hidden; }
+      .bar > span { display: block; height: 100%; background: var(--accent); }
+      footer { color: var(--muted); font-size: 13px; margin-top: 44px; border-top: 1px solid var(--line); padding-top: 16px; }
+      code { background: #1a2230; padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+      .muted { color: var(--muted); }
+      .hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>EvalGate</h1>
+      <p class="lead">
+        Two prompt variants, the same labelled question set, repeated runs. This page reports whether the difference
+        between them is real, where it comes from, and which items are unreliable. Everything below is computed from
+        the recorded model outputs committed in this repository: no API key, no network, reproducible with
+        <code>npm run eval</code>.
+      </p>
+
+      <div id="loading" class="card">Loading results…</div>
+
+      <div id="app" class="hidden">
+        <div class="grid" id="headline"></div>
+        <div class="verdict" id="verdict"></div>
+
+        <h2>Accuracy by slice</h2>
+        <p class="lead" style="margin-bottom:8px">
+          A change can win on average and still lose on the cases that matter. Each row is a question type.
+        </p>
+        <table>
+          <thead>
+            <tr><th>Slice</th><th class="num">Items</th><th class="num" id="th-a">A</th><th class="num" id="th-b">B</th><th class="num">Δ</th></tr>
+          </thead>
+          <tbody id="slices"></tbody>
+        </table>
+
+        <h2>Flaky items</h2>
+        <p class="lead" style="margin-bottom:8px">
+          Items where the same variant disagreed with itself across repeated runs. A benchmark that ignores these
+          silently rewards luck.
+        </p>
+        <div class="grid" id="flakes"></div>
+
+        <h2>Items the variants disagree on</h2>
+        <table>
+          <thead><tr><th>Item</th><th>Slice</th><th class="num" id="th-a2">A correct</th><th class="num" id="th-b2">B correct</th></tr></thead>
+          <tbody id="discordant"></tbody>
+        </table>
+
+        <footer id="foot"></footer>
+      </div>
+    </main>
+
+    <script>
+      const pct = (x) => (x * 100).toFixed(1) + "%"
+      const pp = (x) => (x >= 0 ? "+" : "") + (x * 100).toFixed(1) + "pp"
+      const el = (tag, cls, text) => {
+        const n = document.createElement(tag)
+        if (cls) n.className = cls
+        if (text != null) n.textContent = text
+        return n
+      }
+
+      fetch("results.json")
+        .then((r) => r.json())
+        .then(render)
+        .catch((e) => {
+          document.getElementById("loading").textContent = "Could not load results.json: " + e.message
+        })
+
+      function render(r) {
+        const c = r.comparison
+        document.getElementById("loading").classList.add("hidden")
+        document.getElementById("app").classList.remove("hidden")
+        document.getElementById("th-a").textContent = c.a
+        document.getElementById("th-b").textContent = c.b
+        document.getElementById("th-a2").textContent = c.a + " correct"
+        document.getElementById("th-b2").textContent = c.b + " correct"
+
+        const sig = c.ciLow > 0 || c.ciHigh < 0
+        const headline = [
+          { k: "items", v: String(r.items), sub: `${r.runsPerVariant} runs per variant` },
+          { k: c.a, v: pct(c.accuracyA), sub: "accuracy" },
+          { k: c.b, v: pct(c.accuracyB), sub: "accuracy" },
+          { k: "delta", v: pp(c.delta), sub: `95% CI [${pp(c.ciLow)}, ${pp(c.ciHigh)}]` },
+          { k: "McNemar p", v: c.mcnemar.pValue.toFixed(4), sub: `discordant ${c.mcnemar.b} vs ${c.mcnemar.c}` },
+        ]
+        const head = document.getElementById("headline")
+        for (const h of headline) {
+          const card = el("div", "card")
+          card.append(el("div", "k", h.k), el("div", "v", h.v), el("div", "sub", h.sub))
+          head.append(card)
+        }
+
+        const verdict = document.getElementById("verdict")
+        verdict.innerHTML = ""
+        if (sig && c.delta > 0) {
+          verdict.append(
+            el("div", null, `${c.b} is better than ${c.a} by ${pp(c.delta)}, and the confidence interval excludes zero. `),
+            el("div", "muted", `McNemar's exact test on the ${c.mcnemar.b + c.mcnemar.c} items where they disagree gives p = ${c.mcnemar.pValue.toFixed(4)}. Ship it, subject to the slices below.`)
+          )
+        } else if (sig && c.delta < 0) {
+          verdict.append(el("div", null, `${c.b} is worse than ${c.a} by ${pp(-c.delta)}, and the confidence interval excludes zero. Do not ship it.`))
+        } else {
+          verdict.append(
+            el("div", null, `No significant difference: the 95% interval [${pp(c.ciLow)}, ${pp(c.ciHigh)}] contains zero.`),
+            el("div", "muted", "The honest answer here is that this change is unproven, not that it is safe.")
+          )
+        }
+
+        const tbody = document.getElementById("slices")
+        for (const s of c.slices) {
+          const tr = el("tr")
+          tr.append(el("td", null, s.slice))
+          tr.append(el("td", "num", String(s.n)))
+          tr.append(el("td", "num", pct(s.a)))
+          tr.append(el("td", "num", pct(s.b)))
+          const d = el("td", "num " + (s.delta > 0 ? "pos" : s.delta < 0 ? "neg" : ""), pp(s.delta))
+          tr.append(d)
+          tbody.append(tr)
+        }
+
+        const flakes = document.getElementById("flakes")
+        for (const [name, f] of Object.entries(c.flakes)) {
+          const card = el("div", "card")
+          card.append(
+            el("div", "k", name),
+            el("div", "v", `${f.count}/${f.total}`),
+            el("div", "sub", `${(f.rate * 100).toFixed(0)}% of items flip between runs`)
+          )
+          if (f.flaky.length) {
+            const list = el("div", "sub", "flips: " + f.flaky.map((x) => `${x.id} (${x.right}/${x.total})`).join(", "))
+            card.append(list)
+          }
+          flakes.append(card)
+        }
+
+        const disc = document.getElementById("discordant")
+        if (c.discordantItems.length === 0) {
+          const tr = el("tr")
+          const td = el("td", "muted", "none")
+          td.colSpan = 4
+          tr.append(td)
+          disc.append(tr)
+        }
+        for (const d of c.discordantItems) {
+          const tr = el("tr")
+          tr.append(el("td", null, d.id), el("td", null, d.slice))
+          tr.append(el("td", "num " + (d.aCorrect ? "pos" : "neg"), d.aCorrect ? "yes" : "no"))
+          tr.append(el("td", "num " + (d.bCorrect ? "pos" : "neg"), d.bCorrect ? "yes" : "no"))
+          disc.append(tr)
+        }
+
+        document.getElementById("foot").textContent =
+          `Generated ${new Date(r.generatedAt).toISOString().slice(0, 16).replace("T", " ")} UTC. ` +
+          `Questions from the public SQuAD validation set. Bootstrap: 2000 resamples, fixed seed.`
+      }
+    </script>
+  </body>
+</html>

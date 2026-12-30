@@ -1,0 +1,12 @@
+{
+  "name": "evalgate",
+  "version": "1.0.0",
+  "description": "Offline evaluation gate for LLM features: paired bootstrap confidence intervals, per-slice breakdown, flake detection",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "eval": "node src/evaluate.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,98 @@
+[
+  {
+    "id": "q1",
+    "question": "Which NFL team represented the AFC at Super Bowl 50?",
+    "gold": "Denver Broncos",
+    "slice": "what"
+  },
+  {
+    "id": "q2",
+    "question": "Which NFL team represented the NFC at Super Bowl 50?",
+    "gold": "Carolina Panthers",
+    "slice": "what"
+  },
+  {
+    "id": "q3",
+    "question": "Where did Super Bowl 50 take place?",
+    "gold": "Santa Clara, California",
+    "slice": "where"
+  },
+  {
+    "id": "q4",
+    "question": "Which NFL team won Super Bowl 50?",
+    "gold": "Denver Broncos",
+    "slice": "what"
+  },
+  {
+    "id": "q5",
+    "question": "What color was used to emphasize the 50th anniversary of the Super Bowl?",
+    "gold": "gold",
+    "slice": "what"
+  },
+  {
+    "id": "q6",
+    "question": "What was the theme of Super Bowl 50?",
+    "gold": "\"golden anniversary\"",
+    "slice": "what"
+  },
+  {
+    "id": "q7",
+    "question": "What day was the game played on?",
+    "gold": "February 7, 2016",
+    "slice": "what"
+  },
+  {
+    "id": "q8",
+    "question": "What is the AFC short for?",
+    "gold": "American Football Conference",
+    "slice": "what"
+  },
+  {
+    "id": "q9",
+    "question": "What does AFC stand for?",
+    "gold": "American Football Conference",
+    "slice": "what"
+  },
+  {
+    "id": "q10",
+    "question": "What day was the Super Bowl played on?",
+    "gold": "February 7, 2016",
+    "slice": "what"
+  },
+  {
+    "id": "q11",
+    "question": "Who won Super Bowl 50?",
+    "gold": "Denver Broncos",
+    "slice": "who"
+  },
+  {
+    "id": "q12",
+    "question": "What venue did Super Bowl 50 take place in?",
+    "gold": "Levi's Stadium",
+    "slice": "what"
+  },
+  {
+    "id": "q13",
+    "question": "What city did Super Bowl 50 take place in?",
+    "gold": "Santa Clara",
+    "slice": "what"
+  },
+  {
+    "id": "q14",
+    "question": "If Roman numerals were used, what would Super Bowl 50 have been called?",
+    "gold": "Super Bowl L",
+    "slice": "other"
+  },
+  {
+    "id": "q15",
+    "question": "Super Bowl 50 decided the NFL champion for what season?",
+    "gold": "2015",
+    "slice": "other"
+  },
+  {
+    "id": "q16",
+    "question": "What year did the Denver Broncos secure a Super Bowl title for the third time?",
+    "gold": "2015",
+    "slice": "what"
+  }
+]
